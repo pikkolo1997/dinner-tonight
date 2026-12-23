@@ -1,0 +1,13 @@
+/out/
+*.apk
+*.aab
+*.jks
+*.keystore
+*.p12
+*.pem
+.env*
+local.properties
+.gradle/
+.idea/
+__pycache__/
+.DS_Store
