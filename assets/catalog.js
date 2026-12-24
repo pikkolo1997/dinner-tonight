@@ -50,4 +50,28 @@ for(const r of library){
  })
  dishes.push({id:dishes.length,name:r.name,cat:Object.keys(cats).find(c=>cats[c].includes(sub)),sub,items,art,source:r,original:true,steps:r.steps})
 }
+// 保留旧版食材索引，避免升级后本机库存指向别的食材。
+for(const d of dishes.filter(d=>d.original)){
+ const r=d.source
+ if(r.name==='西红柿鸡蛋挂面'){
+  // 原谱为一人份，西红柿用量只写在说明中。
+  r.shopping.番茄='1个'
+  r.shopping.挂面='50-100g'
+  r.per=Object.keys(r.shopping)
+ }
+ d.items=d.items.map(([k,n])=>{
+  const m=materials[k]
+  if(m.g!==5)return [k,n]
+  const name=r.name==='西红柿鸡蛋挂面'&&m.n==='挂面或者鲜面条也行'?'挂面':m.n
+  const value=r.shopping[name]
+  const range=value.match(/^(\d+)\s*[-~～至–—]\s*(\d+)\s*(克|g|毫升|ml|个|枚|只|条|根|瓣|片|块|颗|粒|张|棵|斤|段)$/i)
+  const count=range&&+range[1]>0&&+range[1]<=+range[2]?+range[1]:value==='1个'?1:0
+  if(!count)return [k,n]
+  const raw=range?range[3].toLowerCase():'个'
+  const unit=({ml:'毫升',g:'克',枚:'个'})[raw]||raw
+  let key=materials.findIndex(x=>x.n===name&&x.unit===unit)
+  if(key<0)key=materials.push({n:name,unit,g:groupFor(name)})-1
+  return [key,count]
+ })
+}
 const sticker=(d,c)=>pic(d.id,'sticker '+c,d.name)

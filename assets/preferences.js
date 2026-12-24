@@ -8,7 +8,8 @@ function matchesFood(i,name){
 }
 function reasons(i){
  const foods=[...state.temp,...state.always].filter(n=>matchesFood(i,n))
- return state.skip.includes(i)?['不爱吃',...foods]:foods
+ const skipped=state.skip.some(id=>id===i||foodText[i].includes(normalizeFood(dishes[id].name)))
+ return skipped?['不爱吃',...foods]:foods
 }
 function allowed(i){return !reasons(i).length}
 function avoidanceButton(){
@@ -16,7 +17,10 @@ function avoidanceButton(){
  return btn('忌口'+(n?' · '+n:''),'avoidance()','pill avoid '+(n?'alert':''))
 }
 function flipDish(i,where){
- state.skip=toggle(state.skip,i);suggest=[];save();draw()
+ state.skip=toggle(state.skip,i)
+ // 移到底部时，留在原来的位置继续浏览下一道。
+ if(wheelIds[wheelAt]===i)keepSeat=true
+ suggest=[];save();draw()
  if(where==='sheet')detail(i)
  if(where==='manage')avoidance('skip')
  notify(state.skip.includes(i)?'搭配和抽签将跳过这道菜':'已恢复这道菜')
@@ -32,7 +36,7 @@ function avoidance(tab=avoidTab){
  const items=state[tab]
  let body=''
  if(tab==='skip'){
-  body='<p class="note">在菜谱详情点「不爱吃」，这道菜就不会出现在推荐或食签里。</p>'+join(items,i=>'<div class="bar line">'+dish(i,'mini')+'<b class="grow">'+dishes[i].name+'</b>'+btn('恢复',"flipDish("+i+",'manage')")+'</div>')
+  body='<p class="note">在转盘点划线爱心，或在菜谱详情点「不爱吃」，这道菜就不会出现在推荐或食签里。</p>'+join(items,i=>'<div class="bar line">'+dish(i,'mini')+'<b class="grow">'+dishes[i].name+'</b>'+btn('恢复',"flipDish("+i+",'manage')")+'</div>')
  }else{
   body='<p class="note">'+(tab==='temp'?'记录这顿饭后自动清空，关掉应用再回来仍保留。':'每次搭配、抽签都会避开，移除后恢复。')+'</p>'+
   '<div class="wrap space">'+join(items,(n,i)=>btn(n+' ×','dropAvoid('+i+')','pill alert'))+'</div>'+

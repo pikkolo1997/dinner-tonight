@@ -1,3 +1,9 @@
+function startCooking(){
+ if(state.pick.length===1)return detail(state.pick[0])
+ modal('先做哪道菜？','<p class="note space">点菜名看做法，做完后再确认扣减库存。</p>'+
+  join(state.pick,i=>btn(dish(i,'mini')+'<b class="grow">'+dishes[i].name+'</b>'+icon('arrow'),'detail('+i+')','row line'))+
+  btn('查看整桌清单','go(1)','cta light wide space'))
+}
 function cookActions(i){
  const inMenu=state.pick.includes(i),already=dayLogs(todayKey()).some(l=>l.ids.includes(i))
  return '<div class="cookBar">'+btn(inMenu?'移出菜单':'加入菜单','manualPick('+i+')','cta light')+btn(icon('tick')+(already?'今天已做':'我已做完'),'finishDish('+i+')','cta')+'</div>'
@@ -9,6 +15,7 @@ function finishDish(i){
  cooking={i,rows}
  modal(repeated?'今天已记录过这道菜':'我已做完',
  '<div class="row space">'+dish(i,'mini')+'<b class="grow">'+dishes[i].name+'</b>'+btn(state.people+' 人份 ⌄','cookSize()')+'</div>'+
+ plateAction(i,'finish')+
  (repeated?'<p class="alert why">再次确认会新增一次做饭记录，并再扣一次库存。</p>':'')+
  '<p class="note space">只记录这道菜，按实际用量扣库存。调料柜和其他未做的菜保留。</p>'+
  (rows.length?'<div class="bar space"><h3>冰箱库存</h3><small>中间填实际用量</small></div>'+
@@ -41,7 +48,7 @@ function completeMeal(ids,usage,end,people=state.people){
   state.stock[k]=(state.stock[k]||0)-used[k]
  }
  const plan=state.plans[date]
- state.undoMeal={token,ids,used,date,menu:state.pick.slice(),plan:plan?{ids:plan.ids.slice(),people:plan.people}:null,temp:end?state.temp.slice():[],checks:{...state.checked}}
+ state.undoMeal={token,ids,used,date,menu:state.pick.slice(),autoPick:state.autoPick?.slice(),plan:plan?{ids:plan.ids.slice(),people:plan.people}:null,temp:end?state.temp.slice():[],checks:{...state.checked}}
  removeCooked(date,ids)
  state.log.unshift({ids:ids.slice(),date,people,token})
  state.pick=state.pick.filter(i=>!ids.includes(i))
@@ -56,6 +63,7 @@ function undoCook(){
  Object.entries(a.used).forEach(([k,n])=>state.stock[k]=(state.stock[k]||0)+n)
  state.pick=[...new Set([...a.menu.filter(i=>a.ids.includes(i)||state.pick.includes(i)),...state.pick])]
  if(a.plan){
+  if(a.date===todayKey())state.autoPick=[...new Set([...(state.autoPick||[]),...(a.autoPick||[])])]
   const p=state.plans[a.date]
   const restore=a.plan.ids.filter(i=>a.ids.includes(i))
   if(restore.length)state.plans[a.date]={people:p?.people||a.plan.people,ids:[...new Set([...(p?.ids||[]),...restore])]}

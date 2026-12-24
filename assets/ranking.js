@@ -8,10 +8,10 @@ function orderBy(field){
  limit=24;save();draw()
 }
 function rankBar(pool){
- const f=viewFilters(),order=f.order||'',range=f.range||{}
+ const f=viewFilters(),order=f.order||''
  if(order){const key=order.replace('-','');pool.sort((a,b)=>(a[key]-b[key])*(order.startsWith('-')?-1:1))}
  const button=(key,name)=>btn(name+(order===key?' ↑':order==='-'+key?' ↓':' ⇅'),"orderBy('"+key+"')",order.endsWith(key)?'green':'small',name+'排序')
- return '<div class="bar rank"><small>'+pool.length+' 道</small>'+button('kcal','热量')+button('minutes','用时')+btn('范围'+(Object.keys(range).length?' · 已选':''),'rangeSheet()',Object.keys(range).length?'green':'small')+'</div>'
+ return '<div class="bar rank"><small>'+pool.length+' 道</small>'+button('kcal','热量')+button('minutes','用时')+(page===0?clothButton():'')+avoidanceButton()+'</div>'
 }
 function rangeSheet(){
  const f=viewFilters().range||{}
@@ -45,7 +45,7 @@ function avoidOne(i){
  const pos=suggest.indexOf(i)
  if(pos<0)return
  state.skip=[...new Set([...state.skip,i])]
- const options=dishes.filter(d=>d.cat===dishes[i].cat&&included(d.id)&&allowed(d.id)&&matchesFilters(d)&&!suggest.includes(d.id))
+ const options=dishes.filter(d=>d.cat===dishes[i].cat&&included(d.id)&&allowed(d.id)&&matchesFilters(d)&&!suggest.includes(d.id)&&(!state.ready||(!state.pick.includes(d.id)&&fitsTable(d.id,[...state.pick,...suggest.filter(j=>j!==i)]))))
  if(options.length)suggest[pos]=options[Math.floor(Math.random()*options.length)].id
  else suggest.splice(pos,1)
  save();draw();notify('已避开，可在「忌口」中恢复')
@@ -53,14 +53,14 @@ function avoidOne(i){
 function suggestionCard(i){
  const d=dishes[i],on=state.pick.includes(i)
  return '<div class="recCard">'+btn(dish(i)+'<b>'+d.name+'</b><small>'+timeStr(d.minutes)+' · '+d.kcal+' 大卡</small>','detail('+i+')','recView')+
- '<div class="recActions">'+btn('不爱吃','avoidOne('+i+')','reject','不爱吃'+d.name)+btn(on?'✓ 已加':'＋ 加入','manualPick('+i+')',on?'picked':'single',(on?'移除':'单独加入')+d.name)+'</div></div>'
+ '<div class="recActions">'+btn('不爱吃','avoidOne('+i+')','reject','不爱吃'+d.name)+btn(on?'✓ 已安排':'安排！','manualPick('+i+')',on?'picked':'single',(on?'移除':'单独加入')+d.name)+'</div></div>'
 }
 function recBody(){
  const title=mode===1?'今晚推荐':['食签 · 开胃大吉','食签 · 有滋有味','食签 · 好事成双','食签 · 一桌欢喜'][fortune]
  const short=suggest.length<state.meat+state.veg+state.soup
  return rangeSummary()+'<div class="box rec"><div class="bar"><h3>'+title+'</h3>'+btn(state.meat+' 荤 '+state.veg+' 素 '+state.soup+' 汤 ⌄','settings()')+'</div>'+
- summaryBox(suggest,state.people)+(short?'<p class="note">符合条件的菜不足，已按现有菜品搭配。</p>':'')+
+ btn(summaryBox(suggest,state.people,true),"modal('热量与用时',summaryBox(suggest,state.people))",'mealStats wide','查看热量、用时和估算依据')+(short?'<p class="note">符合条件的菜不足，已按现有菜品搭配。</p>':'')+
  '<div class="grid">'+join(suggest,suggestionCard)+'</div><p class="note center space">整桌加入后还缺 '+list([...new Set([...state.pick,...suggest])]).filter(a=>a.need).length+' 样食材</p>'+
- '<div class="row space">'+btn(mode===1?'换一套':'再抽一签','roll();draw()','cta light')+btn('整桌加入','accept()','cta')+'</div>'+btn(icon('calendar')+' 计划这一桌','schedule(suggest)','pill planAction wide space')+'</div>'
+ '<div class="row recTools">'+btn(mode===1?'换一套':'再抽一签','roll();draw()','cta light')+btn('计划这一桌','schedule(suggest)','cta planAction')+btn('整桌加入','accept()','cta')+'</div></div>'
 }
 
